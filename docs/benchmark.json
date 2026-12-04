@@ -1,0 +1,22 @@
+{
+  "measured_at": "2026-12-04T09:57:29.138801+00:00",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+  "samples": 200,
+  "warmup": 20,
+  "concurrency": 1,
+  "database": "SQLite temporary file, full transaction commit",
+  "transport": "FastAPI TestClient in-process HTTP; no TCP/TLS",
+  "rules": 3,
+  "action": "permitted mock read; unique request ID each time",
+  "gateway_end_to_end": {
+    "median_ms": 15.281,
+    "p95_ms": 18.951,
+    "max_ms": 58.826
+  },
+  "internal_decision_excludes_commit_and_transport": {
+    "median_ms": 3.3,
+    "p95_ms": 4.889,
+    "max_ms": 7.127
+  }
+}

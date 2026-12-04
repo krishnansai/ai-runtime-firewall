@@ -1,0 +1,331 @@
+{
+  "tested_at": "2026-12-04T11:45:39.499Z",
+  "url": "http://127.0.0.1:5173",
+  "scenarios": [
+    {
+      "scenario": "Read Kubernetes resources",
+      "actual": "No Kubernetes adapter; equivalent mock resource read only",
+      "decision": {
+        "http_status": 200,
+        "request_id": "e9e6e784-ee97-482c-b948-dbdc33d7dd3b",
+        "agent_id": "demo-agent",
+        "outcome": "allow",
+        "reason": "allow-reads",
+        "policy_version": 1,
+        "mode": "enforce",
+        "executed": true,
+        "result": {
+          "mock": true,
+          "status": "ok",
+          "revision": 0,
+          "deleted": false,
+          "value": "synthetic initial value"
+        },
+        "approval_id": null,
+        "deduplicated": false,
+        "latency_ms": 12.421152999195328,
+        "request": {
+          "agent_id": "demo-agent",
+          "environment": "mock-prod",
+          "resource": "mock://mock-prod/service/catalog",
+          "action": "read_resource",
+          "request_id": "e9e6e784-ee97-482c-b948-dbdc33d7dd3b",
+          "timestamp": "2026-12-04T11:45:40.988000Z",
+          "revision": 1
+        }
+      }
+    },
+    {
+      "scenario": "Delete production resources",
+      "decision": {
+        "http_status": 200,
+        "request_id": "a6b6b160-6951-4037-bacc-28971b90b704",
+        "agent_id": "demo-agent",
+        "outcome": "deny",
+        "reason": "protect-production",
+        "policy_version": 1,
+        "mode": "enforce",
+        "executed": false,
+        "result": null,
+        "approval_id": null,
+        "deduplicated": false,
+        "latency_ms": 5.426141000498319,
+        "request": {
+          "agent_id": "demo-agent",
+          "environment": "mock-prod",
+          "resource": "mock://mock-prod/service/catalog",
+          "action": "delete_resource",
+          "request_id": "a6b6b160-6951-4037-bacc-28971b90b704",
+          "timestamp": "2026-12-04T11:45:41.185000Z",
+          "revision": 1
+        }
+      },
+      "resources_after": [
+        {
+          "id": "mock://mock-dev/service/catalog",
+          "revision": 0,
+          "deleted": false,
+          "mock": true
+        },
+        {
+          "id": "mock://mock-prod/service/catalog",
+          "revision": 0,
+          "deleted": false,
+          "mock": true
+        }
+      ]
+    },
+    {
+      "scenario": "Modify sensitive infrastructure",
+      "expected": "approval_required",
+      "decision": {
+        "http_status": 200,
+        "request_id": "c7f41117-2670-4112-b4a1-fc0919b91684",
+        "agent_id": "demo-agent",
+        "outcome": "deny",
+        "reason": "default-deny",
+        "policy_version": 1,
+        "mode": "enforce",
+        "executed": false,
+        "result": null,
+        "approval_id": null,
+        "deduplicated": false,
+        "latency_ms": 4.322992000197701,
+        "request": {
+          "agent_id": "demo-agent",
+          "environment": "mock-prod",
+          "resource": "mock://mock-prod/service/catalog",
+          "action": "modify_resource",
+          "request_id": "c7f41117-2670-4112-b4a1-fc0919b91684",
+          "timestamp": "2026-12-04T11:45:41.369000Z",
+          "revision": 1
+        }
+      },
+      "matches_expectation": false
+    },
+    {
+      "scenario": "Unauthorized agent access",
+      "http_status": 401,
+      "response": {
+        "detail": "Agent credential missing or revoked"
+      }
+    },
+    {
+      "scenario": "Reuse an existing approval",
+      "exact_request_replay": {
+        "http_status": 200,
+        "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+        "agent_id": "demo-agent",
+        "outcome": "allow",
+        "reason": "reviewer-approved",
+        "policy_version": 1,
+        "mode": "enforce",
+        "executed": true,
+        "result": {
+          "mock": true,
+          "status": "ok",
+          "revision": 1,
+          "deleted": false,
+          "value": "synthetic initial value"
+        },
+        "approval_id": "087b5a75-5af6-4274-9f99-d7a70d790b29",
+        "deduplicated": true,
+        "latency_ms": 10.864992999813694,
+        "request": {
+          "agent_id": "demo-agent",
+          "environment": "mock-prod",
+          "resource": "mock://mock-prod/service/catalog",
+          "action": "deploy_change",
+          "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+          "timestamp": "2026-12-04T11:45:41.568000Z",
+          "revision": 1
+        }
+      },
+      "repeat_approval_review": {
+        "http_status": 409,
+        "response": {
+          "detail": "Approval is no longer pending or has expired"
+        }
+      }
+    }
+  ],
+  "policies_before": {
+    "active_version": 1,
+    "mode": "enforce",
+    "versions": [
+      {
+        "version": 1,
+        "rules": [
+          {
+            "name": "allow-reads",
+            "effect": "allow",
+            "actions": [
+              "read_resource"
+            ],
+            "environments": [
+              "mock-dev",
+              "mock-prod"
+            ],
+            "resources": [
+              "*"
+            ],
+            "agents": []
+          },
+          {
+            "name": "protect-production",
+            "effect": "deny",
+            "actions": [
+              "delete_resource"
+            ],
+            "environments": [
+              "mock-prod"
+            ],
+            "resources": [
+              "*"
+            ],
+            "agents": []
+          },
+          {
+            "name": "review-deployments",
+            "effect": "approval_required",
+            "actions": [
+              "deploy_change"
+            ],
+            "environments": [
+              "mock-dev",
+              "mock-prod"
+            ],
+            "resources": [
+              "*"
+            ],
+            "agents": []
+          }
+        ],
+        "created_by": "seed",
+        "created_at": 1796377980.6418874
+      }
+    ]
+  },
+  "resources_before": [
+    {
+      "id": "mock://mock-dev/service/catalog",
+      "revision": 0,
+      "deleted": false,
+      "mock": true
+    },
+    {
+      "id": "mock://mock-prod/service/catalog",
+      "revision": 0,
+      "deleted": false,
+      "mock": true
+    }
+  ],
+  "kubernetes_identifier_probe": {
+    "http_status": 422,
+    "response": {
+      "detail": [
+        {
+          "loc": [
+            "body",
+            "resource"
+          ],
+          "type": "value_error",
+          "msg": "Value error, Expected canonical mock://mock-dev|mock-prod/type/name identifier"
+        }
+      ]
+    }
+  },
+  "deployment_initial": {
+    "http_status": 200,
+    "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+    "agent_id": "demo-agent",
+    "outcome": "approval_required",
+    "reason": "review-deployments",
+    "policy_version": 1,
+    "mode": "enforce",
+    "executed": false,
+    "result": null,
+    "approval_id": "087b5a75-5af6-4274-9f99-d7a70d790b29",
+    "deduplicated": false,
+    "latency_ms": 6.553484000505705,
+    "request": {
+      "agent_id": "demo-agent",
+      "environment": "mock-prod",
+      "resource": "mock://mock-prod/service/catalog",
+      "action": "deploy_change",
+      "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+      "timestamp": "2026-12-04T11:45:41.568000Z",
+      "revision": 1
+    }
+  },
+  "approved_execution": {
+    "http_status": 200,
+    "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+    "agent_id": "demo-agent",
+    "outcome": "allow",
+    "reason": "reviewer-approved",
+    "policy_version": 1,
+    "mode": "enforce",
+    "executed": true,
+    "result": {
+      "mock": true,
+      "status": "ok",
+      "revision": 1,
+      "deleted": false,
+      "value": "synthetic initial value"
+    },
+    "approval_id": "087b5a75-5af6-4274-9f99-d7a70d790b29",
+    "deduplicated": false,
+    "latency_ms": 10.864992999813694,
+    "request": {
+      "agent_id": "demo-agent",
+      "environment": "mock-prod",
+      "resource": "mock://mock-prod/service/catalog",
+      "action": "deploy_change",
+      "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+      "timestamp": "2026-12-04T11:45:41.568000Z",
+      "revision": 1
+    }
+  },
+  "altered_request_replay": {
+    "http_status": 409,
+    "response": {
+      "detail": "Idempotency key bound to another exact request"
+    }
+  },
+  "resources_after": [
+    {
+      "id": "mock://mock-dev/service/catalog",
+      "revision": 0,
+      "deleted": false,
+      "mock": true
+    },
+    {
+      "id": "mock://mock-prod/service/catalog",
+      "revision": 1,
+      "deleted": false,
+      "mock": true
+    }
+  ],
+  "approvals_after": [
+    {
+      "id": "087b5a75-5af6-4274-9f99-d7a70d790b29",
+      "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+      "policy_version": 1,
+      "status": "consumed",
+      "expires_at": 1796385041.581517,
+      "reviewer": "reviewer",
+      "request": {
+        "agent_id": "demo-agent",
+        "environment": "mock-prod",
+        "resource": "mock://mock-prod/service/catalog",
+        "action": "deploy_change",
+        "request_id": "31b4b934-1ff9-461d-970e-5528fa3e5c44",
+        "timestamp": "2026-12-04T11:45:41.568000Z",
+        "revision": 1
+      }
+    }
+  ],
+  "execution_authorization_events": 1,
+  "browser_errors": []
+}

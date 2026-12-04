@@ -1,0 +1,77 @@
+import {test,expect} from '@playwright/test';
+import fs from 'node:fs';
+function credentials(){return JSON.parse(fs.readFileSync('../.local/e2e-credentials.json','utf8'))}
+async function login(page:any,role='administrator'){
+  const account=credentials().accounts.find((x:any)=>x.username===role);
+  await page.goto('/');
+  await page.getByLabel('Username',{exact:true}).fill(account.username);
+  await page.getByLabel('Password',{exact:true}).fill(account.password);
+  await page.getByRole('button',{name:'Sign in →'}).click();
+  await expect(page.getByRole('heading',{name:'Overview',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'↻ Refresh'})).toBeEnabled();
+}
+test('read, denied deletion, exact approved deployment and audit inspection',async({page})=>{
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+  await login(page);
+  await page.getByRole('button',{name:'Simulator',exact:false}).first().click();
+  await page.getByLabel('Agent credential').fill(credentials().agent.credential);
+  await page.getByRole('button',{name:'Submit new request'}).click();
+  await expect(page.locator('pre').first()).toContainText('"outcome": "allow"');
+  await page.getByRole('combobox',{name:'Action',exact:true}).selectOption('delete_resource');
+  await page.getByRole('button',{name:'Submit new request'}).click();
+  await expect(page.locator('pre').first()).toContainText('"outcome": "deny"');
+  await page.getByRole('combobox',{name:'Action',exact:true}).selectOption('deploy_change');
+  await page.getByLabel('Mock revision').fill('42');
+  await page.getByRole('button',{name:'Submit new request'}).click();
+  await expect(page.locator('pre').first()).toContainText('approval_required');
+  await page.getByRole('button',{name:/Approvals/}).click();
+  await page.getByRole('button',{name:'Approve once'}).click();
+  await expect(page.getByText('Approved. Resubmit the exact request', {exact:false})).toBeVisible();
+  await page.getByRole('button',{name:/Simulator/}).click();
+  await page.getByRole('button',{name:'Retry exact request'}).click();
+  await expect(page.locator('pre').first()).toContainText('reviewer-approved');
+  await expect(page.locator('pre').first()).toContainText('"revision": 42');
+  await page.getByRole('button',{name:'Retry exact request'}).click();
+  await expect(page.locator('pre').first()).toContainText('"deduplicated": true');
+  await page.getByRole('button',{name:/Audit log/}).click();
+  await page.getByRole('button',{name:/Inspect event/}).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.getByRole('button',{name:/Overview/}).click();
+  await expect(page.getByText('Active · revision 42')).toBeVisible();
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:'test-results/overview-desktop.png',fullPage:true});
+  expect(errors).toEqual([]);
+});
+test('viewer restrictions and responsive console',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await login(page,'viewer');
+  await page.getByRole('button',{name:/Policies/}).click();
+  await expect(page.getByRole('button',{name:'Publish new version'})).toBeDisabled();
+  await expect(page.getByLabel('Rules (JSON)')).toHaveAttribute('readonly','');
+  await page.getByRole('button',{name:/Overview/}).click();
+  const widths=await page.evaluate(()=>({body:document.body.scrollWidth,viewport:innerWidth}));
+  expect(widths.body).toBeLessThanOrEqual(widths.viewport);
+  await page.screenshot({path:'test-results/overview-mobile.png',fullPage:true});
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Sign in →'})).toBeVisible();
+});
+test('policy draft dry-run and explicit mock monitor mode',async({page})=>{
+  await login(page);
+  await page.getByRole('button',{name:/Policies/}).click();
+  await page.getByLabel('Rules (JSON)').fill('[]');
+  await page.getByRole('button',{name:/Simulator/}).click();
+  await page.getByRole('button',{name:'Dry-run editor rules'}).click();
+  await expect(page.locator('pre').first()).toContainText('default-deny');
+  await page.getByRole('button',{name:/Policies/}).click();
+  await page.getByRole('button',{name:'Reset editor'}).click();
+  await page.getByRole('combobox',{name:'Mode',exact:true}).selectOption('monitor');
+  await expect(page.getByText('Monitor mode: would-deny', {exact:false})).toBeVisible();
+  await page.getByRole('button',{name:/Simulator/}).click();
+  await page.getByLabel('Agent credential').fill(credentials().agent.credential);
+  await page.getByRole('combobox',{name:'Action',exact:true}).selectOption('access_secret');
+  await page.getByRole('button',{name:'Submit new request'}).click();
+  await expect(page.locator('pre').first()).toContainText('would_deny');
+  await expect(page.locator('pre').first()).toContainText('[REDACTED]');
+});
