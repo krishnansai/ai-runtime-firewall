@@ -88,3 +88,40 @@ All human endpoints require expiring bearer sessions; `/api/decisions` POST requ
 The gateway cannot prevent direct access made with independent resource credentials. Future real enforcement would require resource-side IAM constraints, private ingress, workload identity and independent security review. See the threat model for a synthetic comparison with native IAM and approval workflows; no superiority claim is made.
 
 Implementation references: [FastAPI security documentation](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/) and [SQLAlchemy transaction documentation](https://docs.sqlalchemy.org/en/20/orm/session_transaction.html). This app uses opaque database-backed sessions rather than JWTs.
+
+## Problem, approach and current boundary
+
+AI coding agents can issue tool calls that read or change resources under the credentials and tools available to them. A harmful action can be syntactically valid and still exceed the operator's intended scope. A policy decision in a console is useful only when the execution path actually routes through the enforcement point.
+
+This repository implements a structured application gateway prototype: authenticate a scoped agent, validate the action/resource, evaluate a versioned default-deny policy, request human review for selected actions, and record the result around a mock-only execution. The verified prototype can demonstrate this flow for its seeded mock catalog and deployment action. It does not intercept Codex CLI, Claude Code, Gemini CLI, shell commands, Kubernetes calls, or AWS APIs; those integrations and direct-access controls remain future research and implementation.
+
+## Current product position and market comparison
+
+The project explores a distinct product direction: an action authorization and approval gateway placed between agents and privileged tool adapters, with an audit trail spanning the decision and the resulting operation. That is a **hypothesis**, not a demonstrated market distinction. In particular, protocol gateways and AI runtime security products already describe controls around agent tool calls. Do not claim that the concept is unique or that existing providers cannot do it.
+
+| Reference product / pattern | Publicly described scope | What this prototype demonstrates today | Evidence boundary |
+|---|---|---|---|
+| [Docker MCP Gateway](https://docs.docker.com/ai/mcp-catalog-and-toolkit/mcp-gateway/) | Orchestrates MCP tools through a gateway and containerized servers | Structured request evaluation and mock execution | No MCP server or Docker integration here |
+| [Cisco AI Defense](https://www.cisco.com/c/en/us/products/security/ai-defense.html) | AI security guardrails, including runtime protection for agentic systems and MCP | Policy outcome, human review and audit in a synthetic workflow | No real-time model/content inspection or MCP filtering here |
+| [Check Point AI Guard / Agent Behavior Defense](https://docs.lakera.ai/docs/agent-behavior-defense) | Screens agent tool use and whether tools are allowed, in context of conversations | Static action/resource rules, scoped identity and exact-request approval | No conversation intent analysis or prompt-injection detection here |
+| [Noma AI-DR](https://noma.security/platform/runtime-protection/) | Describes runtime observation and policy enforcement across agent actions and environments | A local API gateway and mock-only decision ledger | No host-wide discovery, endpoint sensor or real integration here |
+| Native IAM and CI/CD approvals | Resource-side authorization and established deployment approval paths | Synthetic comparison in the threat model | No evidence of superiority; native IAM can enforce at the actual resource boundary |
+
+Product differentiation should be tested through integrations and enforceable boundaries, not wording: Does one gateway adapter work across coding agents? Can the environment deny direct tool/network/credential access around it? Does approval cover the exact operation and identity through execution? How does it compare in bypass resistance, audit completeness, latency and operational cost against native IAM and existing gateways? No such comparison has been completed.
+
+## UI screenshots
+
+These screenshots were captured from the running local console on the seeded demo. They may show demo identities and synthetic resource names; they contain no account passwords or agent bearer tokens.
+
+| Screen | Preview |
+|---|---|
+| Login | ![Runtime Firewall login](docs/screenshots/login.png) |
+| Overview | ![Runtime Firewall overview](docs/screenshots/overview-desktop.png) |
+| Decisions | ![Decision list](docs/screenshots/decisions.png) |
+| Approvals | ![Approval queue](docs/screenshots/approvals.png) |
+| Policies | ![Policy editor](docs/screenshots/policies.png) |
+| Agents | ![Registered agents](docs/screenshots/agents.png) |
+| Agent simulator | ![Agent simulator](docs/screenshots/simulator.png) |
+| Audit log | ![Audit history](docs/screenshots/audit-log.png) |
+
+For the live verified scenario and its test report, see [docs/live-verification](docs/live-verification/README.md). The seeded local demo user is an administrator; reviewer and viewer roles are available to demonstrate role restrictions.

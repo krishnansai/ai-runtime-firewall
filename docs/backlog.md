@@ -25,3 +25,13 @@
 - Approval cancellation and push updates. Queue expiry is computed on read; no background cleanup job.
 
 Docker images and language dependencies are version-pinned, not image-digest pinned or supply-chain attested. The app has not undergone a penetration test, load test or production security assessment. Local latency results are narrow in-process SQLite observations, not a service SLA.
+
+
+## Phase 2 — prove integration and enforcement before product expansion
+
+1. Threat-model and source-review the current gateway; write explicit security invariants and bypass tests.
+2. Prototype an MCP-facing adapter over the existing decision service using synthetic tools. Document the trust boundary and tool identity.
+3. Run one coding agent in a disposable isolated environment. Remove direct resource credentials and test denied shell/network/API bypass paths. Keep the first adapter read-only until the boundary is independently verified.
+4. Demonstrate allowed, denied and approval-required operations end-to-end, then inject gateway, audit and approval outages. Record requests, effects, screenshots and local measurements.
+5. Compare the evidence with Docker MCP Gateway, Cisco AI Defense, Check Point AI Guard, Noma AI-DR and native IAM/approval patterns. Avoid uniqueness/superiority claims unless comparative tests support them.
+6. Only after one path is sound, assess Claude Code, Gemini CLI, broader MCP, Kubernetes and AWS adapters.
